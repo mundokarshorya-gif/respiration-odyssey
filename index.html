@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Respiration Odyssey</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --bg-soft: rgba(9, 22, 39, 0.82);
+      --panel: rgba(13, 31, 51, 0.9);
+      --panel-2: rgba(22, 45, 69, 0.84);
+      --text: #eff8ff;
+      --muted: #a8c3d4;
+      --line: rgba(140, 230, 255, 0.24);
+      --cyan: #38e8ff;
+      --green: #5dff9d;
+      --yellow: #ffd15c;
+      --pink: #ff5dbd;
+      --red: #ff5672;
+      --shadow: rgba(56, 232, 255, 0.24);
+      --radius: 8px;
+    }
+
+    body.light {
+      --bg: #eef8ff;
+      --bg-soft: rgba(238, 248, 255, 0.86);
+      --panel: rgba(255, 255, 255, 0.92);
+      --panel-2: rgba(230, 246, 255, 0.88);
+      --text: #0d2133;
+      --muted: #456172;
+      --line: rgba(31, 133, 166, 0.25);
+      --cyan: #008db0;
+      --green: #0c9d57;
+      --yellow: #a96f00;
+      --pink: #c42480;
+      --red: #c82445;
+      --shadow: rgba(0, 141, 176, 0.17);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    body {
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(56, 232, 255, 0.18), transparent 28%),
+        radial-gradient(circle at 82% 72%, rgba(255, 93, 189, 0.14), transparent 30%),
+        linear-gradient(135deg, var(--bg), #111827 58%, var(--bg));
+    }
+
+    body.light #app {
+      background:
+        radial-gradient(circle at 16% 18%, rgba(0, 141, 176, 0.16), transparent 28%),
+        radial-gradient(circle at 84% 72%, rgba(255, 93, 189, 0.1), transparent 28%),
+        linear-gradient(135deg, #effaff, #eaf4ff 60%, #f9fdff);
+    }
+
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.68;
+      pointer-events: none;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 4;
+      display: grid;
+      grid-template-columns: minmax(170px, auto) 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(5, 13, 25, 0.58);
+      backdrop-filter: blur(16px);
+    }
+
+    body.light .topbar { background: rgba(255, 255, 255, 0.58); }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #031520;
+      background: conic-gradient(from 180deg, var(--cyan), var(--green), var(--yellow), var(--cyan));
+      box-shadow: 0 0 22px var(--shadow);
+      font-weight: 900;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1rem, 2.8vw, 1.45rem);
+      letter-spacing: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: var(--panel-2);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      font: inherit;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+      touch-action: manipulation;
+    }
+
+    button:hover, button:focus-visible {
+      transform: translateY(-1px);
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px var(--shadow);
+      outline: none;
+    }
+
+    button:active { transform: translateY(0); }
+
+    .tab-btn {
+      min-width: 86px;
+      font-weight: 700;
+    }
+
+    .tab-btn.active {
+      color: #04131d;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      border-color: transparent;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: end;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .screen.active { display: block; }
+
+    #gameScreen {
+      overflow: hidden;
+      padding: 0;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: transparent;
+    }
+
+    .hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(170px, 1fr) auto auto auto;
+      gap: 10px;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .hud-chip, .mission-panel, .overlay-card, .learn-card, .quiz-panel, .chat-window {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.18);
+      backdrop-filter: blur(14px);
+      border-radius: var(--radius);
+    }
+
+    .hud-chip {
+      padding: 8px 10px;
+      font-size: 0.92rem;
+      pointer-events: auto;
+    }
+
+    .meter {
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(127, 158, 177, 0.22);
+      margin-top: 5px;
+    }
+
+    .meter span {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--green), var(--yellow), var(--red));
+      transition: width 0.25s ease;
+    }
+
+    .mission-panel {
+      position: absolute;
+      left: 12px;
+      bottom: 94px;
+      z-index: 2;
+      width: min(410px, calc(100% - 24px));
+      padding: 12px;
+      pointer-events: none;
+    }
+
+    .mission-title {
+      color: var(--cyan);
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+
+    .mission-text {
+      color: var(--muted);
+      font-size: 0.94rem;
+      line-height: 1.35;
+    }
+
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: none;
+      place-items: center;
+      padding: 18px;
+      background: rgba(0, 0, 0, 0.36);
+    }
+
+    .game-overlay.active { display: grid; }
+
+    .overlay-card {
+      width: min(560px, 100%);
+      padding: 18px;
+      text-align: center;
+    }
+
+    .overlay-card h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 5vw, 2.6rem);
+      color: var(--cyan);
+    }
+
+    .overlay-card p {
+      margin: 8px auto;
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 46rem;
+    }
+
+    .overlay-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .primary {
+      color: #031520;
+      font-weight: 800;
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+    }
+
+    .danger { border-color: rgba(255, 86, 114, 0.5); color: var(--red); }
+
+    .mobile-controls {
+      position: absolute;
+      right: 12px;
+      bottom: 16px;
+      z-index: 2;
+      display: none;
+      grid-template-columns: repeat(3, 54px);
+      grid-template-rows: repeat(3, 54px);
+      gap: 8px;
+      opacity: 0.95;
+    }
+
+    .mobile-controls button {
+      width: 54px;
+      height: 54px;
+      padding: 0;
+      font-weight: 900;
+      font-size: 1.2rem;
+      user-select: none;
+    }
+
+    .up { grid-column: 2; grid-row: 1; }
+    .left { grid-column: 1; grid-row: 2; }
+    .right { grid-column: 3; grid-row: 2; }
+    .down { grid-column: 2; grid-row: 3; }
+
+    .content-wrap {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding-bottom: 34px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 8px 0 16px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: clamp(1.7rem, 4vw, 3rem);
+      color: var(--cyan);
+    }
+
+    .section-head p {
+      color: var(--muted);
+      margin: 6px 0 0;
+      max-width: 720px;
+      line-height: 1.5;
+    }
+
+    .learn-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .learn-card {
+      padding: 16px;
+      min-height: 220px;
+    }
+
+    .learn-card h3 {
+      margin: 0 0 8px;
+      color: var(--green);
+      font-size: 1.05rem;
+    }
+
+    .learn-card p, .learn-card li {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+
+    .learn-card ul {
+      padding-left: 18px;
+      margin: 8px 0 0;
+    }
+
+    .equation {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      color: var(--yellow);
+      background: rgba(255, 209, 92, 0.08);
+      font-weight: 800;
+    }
+
+    .quiz-panel {
+      padding: 18px;
+      max-width: 850px;
+      margin: 0 auto;
+    }
+
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .question {
+      font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+      margin: 12px 0;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .answers {
+      display: grid;
+      gap: 10px;
+    }
+
+    .answer {
+      text-align: left;
+      padding: 13px;
+      background: var(--panel-2);
+    }
+
+    .answer.correct {
+      color: #031520;
+      background: linear-gradient(135deg, var(--green), var(--cyan));
+    }
+
+    .answer.wrong {
+      border-color: rgba(255, 86, 114, 0.7);
+      background: rgba(255, 86, 114, 0.16);
+    }
+
+    .feedback {
+      min-height: 34px;
+      margin: 12px 0 0;
+      color: var(--yellow);
+      line-height: 1.4;
+    }
+
+    .progress-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .level-pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 10px;
+      color: var(--muted);
+      background: rgba(120, 210, 255, 0.08);
+      font-size: 0.88rem;
+    }
+
+    .level-pill.unlocked {
+      color: var(--green);
+      border-color: rgba(93, 255, 157, 0.45);
+    }
+
+    .chat-toggle {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 6;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      font-size: 1.35rem;
+      color: #031520;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      border: 0;
+      box-shadow: 0 0 24px var(--shadow);
+    }
+
+    .rights-badge {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 5;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+      font-size: 0.78rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .chat-window {
+      position: fixed;
+      right: 16px;
+      bottom: 84px;
+      z-index: 6;
+      width: min(360px, calc(100vw - 32px));
+      height: min(470px, calc(100vh - 145px));
+      display: none;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+    }
+
+    .chat-window.open { display: grid; }
+
+    .chat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .chat-log {
+      padding: 12px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .msg {
+      max-width: 86%;
+      padding: 9px 10px;
+      border-radius: var(--radius);
+      line-height: 1.35;
+      font-size: 0.94rem;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: rgba(56, 232, 255, 0.13);
+      border: 1px solid rgba(56, 232, 255, 0.22);
+    }
+
+    .user {
+      align-self: flex-end;
+      color: #031520;
+      background: linear-gradient(135deg, var(--green), var(--cyan));
+    }
+
+    .chat-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    input {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      background: var(--panel-2);
+      padding: 10px;
+      font: inherit;
+    }
+
+    input:focus {
+      border-color: var(--cyan);
+      outline: none;
+      box-shadow: 0 0 16px var(--shadow);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 980px) {
+      .topbar {
+        grid-template-columns: 1fr auto;
+      }
+
+      .tabs {
+        grid-column: 1 / -1;
+        order: 2;
+        justify-content: stretch;
+      }
+
+      .tab-btn { flex: 1; }
+      .learn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 720px), (pointer: coarse) {
+      .mobile-controls { display: grid; }
+      .chat-toggle { bottom: 12px; left: 16px; right: auto; }
+      .chat-window { left: 16px; right: auto; bottom: 78px; }
+      .mission-panel { bottom: 16px; width: calc(100% - 164px); }
+      .rights-badge { display: none; }
+    }
+
+    @media (max-width: 620px) {
+      .topbar { padding: 8px; gap: 8px; }
+      .brand { gap: 8px; }
+      .logo { width: 34px; height: 34px; }
+      .tab-btn { min-width: 0; padding: 8px 6px; font-size: 0.9rem; }
+      .top-actions { gap: 6px; }
+      .icon-btn { width: 38px; height: 38px; }
+      .hud { top: 8px; left: 8px; right: 8px; gap: 7px; font-size: 0.86rem; }
+      .hud-chip { padding: 7px 8px; }
+      .mission-panel {
+        left: 8px;
+        width: calc(100% - 154px);
+        padding: 9px;
+      }
+      .mission-text { font-size: 0.82rem; }
+      .learn-grid { grid-template-columns: 1fr; }
+      .screen { padding: 12px; }
+      .section-head { display: block; }
+    }
+
+    @media (max-width: 430px) {
+      .mission-panel { display: none; }
+      .mobile-controls {
+        grid-template-columns: repeat(3, 48px);
+        grid-template-rows: repeat(3, 48px);
+        gap: 6px;
+      }
+      .mobile-controls button { width: 48px; height: 48px; }
+      .hud { grid-template-columns: 1fr 1fr; }
+      .hud-chip { font-size: 0.78rem; }
+      h1 { max-width: 150px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particleCanvas" aria-hidden="true"></canvas>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">O₂</div>
+        <h1>Respiration Odyssey</h1>
+      </div>
+      <nav class="tabs" aria-label="Main sections">
+        <button class="tab-btn active" data-tab="game">Game</button>
+        <button class="tab-btn" data-tab="learn">Learn</button>
+        <button class="tab-btn" data-tab="quiz">Quiz</button>
+      </nav>
+      <div class="top-actions">
+        <button id="soundBtn" class="icon-btn" title="Sound toggle">♪</button>
+        <button id="themeBtn" class="icon-btn" title="Dark or light mode">☾</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="gameScreen" class="screen active" aria-label="Respiration Odyssey game">
+        <canvas id="gameCanvas"></canvas>
+        <div class="hud">
+          <div class="hud-chip">
+            Health
+            <div class="meter"><span id="healthBar"></span></div>
+          </div>
+          <div class="hud-chip">Score: <strong id="scoreHud">0</strong></div>
+          <div class="hud-chip">Level: <strong id="levelHud">1</strong></div>
+          <button id="pauseBtn" class="hud-chip">Pause</button>
+        </div>
+        <div class="mission-panel">
+          <div class="mission-title" id="missionTitle">Level 1 - Nose Tunnel</div>
+          <div class="mission-text" id="missionText">Nasal hair and mucus filter dust and germs before air moves deeper inside.</div>
+        </div>
+        <div id="gameOverlay" class="game-overlay active">
+          <div class="overlay-card">
+            <h2 id="overlayTitle">Respiration Odyssey</h2>
+            <p id="overlayText">Guide an oxygen molecule through the respiratory system, survive each organ challenge, and power the cell with ATP.</p>
+            <div id="levelProgress" class="progress-row"></div>
+            <div class="overlay-actions">
+              <button id="startBtn" class="primary">Start Journey</button>
+              <button id="restartBtn">Restart Game</button>
+            </div>
+          </div>
+        </div>
+        <div class="mobile-controls" aria-label="Touch movement controls">
+          <button class="up" data-dir="up">▲</button>
+          <button class="left" data-dir="left">◀</button>
+          <button class="right" data-dir="right">▶</button>
+          <button class="down" data-dir="down">▼</button>
+        </div>
+      </section>
+
+      <section id="learnScreen" class="screen" aria-label="Respiration learning cards">
+        <div class="content-wrap">
+          <div class="section-head">
+            <div>
+              <h2>Respiration Lab</h2>
+              <p>NCERT Class 10 essentials, arranged as compact study cards for quick revision between levels.</p>
+            </div>
+          </div>
+          <div class="learn-grid">
+            <article class="learn-card">
+              <h3>Breathing vs Respiration</h3>
+              <p>Breathing is the physical process of taking oxygen-rich air in and pushing carbon dioxide-rich air out.</p>
+              <p>Respiration is the chemical breakdown of food in cells to release energy.</p>
+            </article>
+            <article class="learn-card">
+              <h3>Aerobic vs Anaerobic</h3>
+              <ul>
+                <li>Aerobic respiration uses oxygen and releases a large amount of energy.</li>
+                <li>Anaerobic respiration happens without oxygen and releases less energy.</li>
+                <li>Yeast produces ethanol and carbon dioxide anaerobically.</li>
+                <li>Muscles may form lactic acid during oxygen shortage.</li>
+              </ul>
+            </article>
+            <article class="learn-card">
+              <h3>Respiration Equation</h3>
+              <p>Glucose is oxidised using oxygen to release carbon dioxide, water and usable energy.</p>
+              <div class="equation">C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + ATP</div>
+            </article>
+            <article class="learn-card">
+              <h3>Mitochondria</h3>
+              <p>Mitochondria are the main sites of aerobic respiration. They convert chemical energy from glucose into ATP, the energy currency of the cell.</p>
+            </article>
+            <article class="learn-card">
+              <h3>Alveoli</h3>
+              <p>Alveoli are tiny air sacs in lungs with thin walls and rich blood supply. Their large surface area helps oxygen enter blood and carbon dioxide leave blood quickly.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="quizScreen" class="screen" aria-label="Respiration quiz">
+        <div class="content-wrap">
+          <div class="section-head">
+            <div>
+              <h2>Respiration Quiz</h2>
+              <p>Fifteen Class 10 MCQs with instant feedback and a final rank.</p>
+            </div>
+            <button id="resetQuizBtn">Restart Quiz</button>
+          </div>
+          <div class="quiz-panel">
+            <div class="quiz-top">
+              <span id="quizCount">Question 1 / 15</span>
+              <span>Score: <strong id="quizScore">0</strong></span>
+            </div>
+            <div id="questionText" class="question"></div>
+            <div id="answerList" class="answers"></div>
+            <div id="feedback" class="feedback"></div>
+            <div class="overlay-actions">
+              <button id="nextQuestionBtn" class="primary hidden">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <button id="chatToggle" class="chat-toggle" title="Ask the respiration assistant">?</button>
+  <div class="rights-badge">All rights reserved by Valour.exe</div>
+  <aside id="chatWindow" class="chat-window" aria-label="Respiration assistant">
+    <div class="chat-head">
+      <span>Oxy Assistant</span>
+      <button id="closeChat" class="icon-btn" title="Close chat">×</button>
+    </div>
+    <div id="chatLog" class="chat-log">
+      <div class="msg bot">Ask me about respiration, alveoli, breathing, mitochondria, ATP or gas exchange.</div>
+    </div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" autocomplete="off" placeholder="Type a question..." />
+      <button class="primary" type="submit">Send</button>
+    </form>
+  </aside>
+
+  <script>
+    "use strict";
+
+    const storageKey = "respirationOdysseySaveV1";
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const pCanvas = document.getElementById("particleCanvas");
+    const pCtx = pCanvas.getContext("2d");
+
+    const ui = {
+      healthBar: document.getElementById("healthBar"),
+      scoreHud: document.getElementById("scoreHud"),
+      levelHud: document.getElementById("levelHud"),
+      pauseBtn: document.getElementById("pauseBtn"),
+      overlay: document.getElementById("gameOverlay"),
+      overlayTitle: document.getElementById("overlayTitle"),
+      overlayText: document.getElementById("overlayText"),
+      startBtn: document.getElementById("startBtn"),
+      restartBtn: document.getElementById("restartBtn"),
+      missionTitle: document.getElementById("missionTitle"),
+      missionText: document.getElementById("missionText"),
+      levelProgress: document.getElementById("levelProgress"),
+      themeBtn: document.getElementById("themeBtn"),
+      soundBtn: document.getElementById("soundBtn")
+    };
+
+    const levelData = [
+      {
+        name: "Nose Tunnel",
+        goal: 1250,
+        speed: 150,
+        spawn: 0.92,
+        color: "#38e8ff",
+        hazards: ["dust", "germ"],
+        lesson: "Nasal hair, mucus and the nasal cavity filter dust and germs while air is warmed and moistened.",
+        task: "Avoid dust and germs while travelling through the nose."
+      },
+      {
+        name: "Trachea Dash",
+        goal: 1450,
+        speed: 185,
+        spawn: 0.74,
+        color: "#5dff9d",
+        hazards: ["smoke", "dust", "mucus"],
+        lesson: "The trachea stays open with cartilage rings. Mucus traps particles and cilia sweep them upward.",
+        task: "Dodge moving smoke and ride past mucus-cilia barriers."
+      },
+      {
+        name: "Lung Maze",
+        goal: 1600,
+        speed: 160,
+        spawn: 0.82,
+        color: "#ffd15c",
+        hazards: ["wall", "germ"],
+        lesson: "The trachea branches into bronchi, then bronchioles, carrying air toward millions of alveoli.",
+        task: "Navigate branching bronchi and bronchioles without hitting tissue walls."
+      },
+      {
+        name: "Alveoli Exchange",
+        goal: 1700,
+        speed: 170,
+        spawn: 0.68,
+        color: "#ff5dbd",
+        hazards: ["co2", "co2", "smoke"],
+        lesson: "Alveoli have thin walls, large surface area and rich blood supply for fast exchange of O2 and CO2.",
+        task: "Collect oxygen bubbles and avoid carbon dioxide clouds."
+      },
+      {
+        name: "Cellular Respiration",
+        goal: 1850,
+        speed: 190,
+        spawn: 0.62,
+        color: "#a78bfa",
+        hazards: ["toxin", "co2", "wall"],
+        lesson: "In mitochondria, glucose combines with oxygen to release ATP, carbon dioxide and water.",
+        task: "Collect glucose and oxygen to generate ATP energy."
+      }
+    ];
+
+    const state = {
+      tab: "game",
+      running: false,
+      paused: false,
+      gameOver: false,
+      win: false,
+      level: 0,
+      unlocked: 1,
+      score: 0,
+      health: 100,
+      progress: 0,
+      player: { x: 120, y: 220, r: 18, vx: 0, vy: 0 },
+      hazards: [],
+      collectibles: [],
+      atp: [],
+      keys: {},
+      touch: {},
+      lastTime: 0,
+      spawnTimer: 0,
+      collectTimer: 0,
+      particles: [],
+      soundOn: true
+    };
+
+    const quizQuestions = [
+      {
+        q: "What is cellular respiration?",
+        a: ["Breakdown of food to release energy", "Only inhaling air", "Movement of food in plants", "Filtering blood"],
+        correct: 0,
+        why: "Respiration releases energy from food inside cells."
+      },
+      {
+        q: "Which gas is used in aerobic respiration?",
+        a: ["Carbon dioxide", "Oxygen", "Nitrogen", "Hydrogen"],
+        correct: 1,
+        why: "Aerobic respiration requires oxygen."
+      },
+      {
+        q: "The main site of aerobic respiration in a cell is the:",
+        a: ["Nucleus", "Ribosome", "Mitochondrion", "Cell wall"],
+        correct: 2,
+        why: "Mitochondria release ATP during aerobic respiration."
+      },
+      {
+        q: "Which structure prevents the trachea from collapsing?",
+        a: ["Cartilage rings", "Villi", "Nephrons", "Guard cells"],
+        correct: 0,
+        why: "C-shaped cartilage rings keep the trachea open."
+      },
+      {
+        q: "Gas exchange in human lungs occurs mainly in the:",
+        a: ["Nose", "Alveoli", "Pharynx", "Diaphragm"],
+        correct: 1,
+        why: "Alveoli are thin-walled sacs designed for gas exchange."
+      },
+      {
+        q: "What leaves the blood and enters alveoli during gas exchange?",
+        a: ["Oxygen", "Carbon dioxide", "Glucose", "ATP"],
+        correct: 1,
+        why: "Carbon dioxide diffuses from blood into alveoli to be exhaled."
+      },
+      {
+        q: "What is the energy currency of the cell?",
+        a: ["DNA", "ATP", "Starch", "Haemoglobin"],
+        correct: 1,
+        why: "ATP stores immediately usable energy for cell work."
+      },
+      {
+        q: "Anaerobic respiration in yeast produces:",
+        a: ["Lactic acid only", "Ethanol and carbon dioxide", "Oxygen and water", "Urea and salts"],
+        correct: 1,
+        why: "Yeast ferments glucose into ethanol and carbon dioxide."
+      },
+      {
+        q: "During heavy exercise, muscle cells may produce:",
+        a: ["Lactic acid", "Ethanol", "Starch", "Bile"],
+        correct: 0,
+        why: "Low oxygen can cause anaerobic respiration in muscles, producing lactic acid."
+      },
+      {
+        q: "Breathing is best described as:",
+        a: ["Chemical oxidation of glucose", "Physical inhalation and exhalation", "Formation of ATP in mitochondria", "Digestion of proteins"],
+        correct: 1,
+        why: "Breathing is a physical exchange of air with the surroundings."
+      },
+      {
+        q: "Which pigment carries oxygen in human blood?",
+        a: ["Chlorophyll", "Haemoglobin", "Insulin", "Amylase"],
+        correct: 1,
+        why: "Haemoglobin in red blood cells binds and transports oxygen."
+      },
+      {
+        q: "Which products are formed in aerobic respiration?",
+        a: ["Carbon dioxide, water and energy", "Oxygen and glucose", "Ethanol only", "Lactic acid and oxygen"],
+        correct: 0,
+        why: "Aerobic respiration produces CO2, water and ATP energy."
+      },
+      {
+        q: "Why do alveoli have a rich blood supply?",
+        a: ["To digest food", "To speed up gas exchange", "To make mucus", "To store bile"],
+        correct: 1,
+        why: "Blood capillaries maintain diffusion gradients for oxygen and carbon dioxide."
+      },
+      {
+        q: "The diaphragm helps breathing by:",
+        a: ["Filtering dust", "Changing chest cavity volume", "Producing ATP", "Carrying oxygen"],
+        correct: 1,
+        why: "Diaphragm movement changes chest volume and pressure."
+      },
+      {
+        q: "The balanced respiration equation includes glucose plus oxygen forming:",
+        a: ["Carbon dioxide, water and ATP", "Protein and fats", "Nitrogen and ATP", "Mucus and cilia"],
+        correct: 0,
+        why: "C6H12O6 + 6O2 gives 6CO2 + 6H2O + energy."
+      }
+    ];
+
+    const quiz = {
+      index: 0,
+      score: 0,
+      answered: false
+    };
+
+    function loadSave() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+        if (saved.unlocked) state.unlocked = Math.max(1, Math.min(5, saved.unlocked));
+        if (saved.theme === "light") document.body.classList.add("light");
+        if (saved.soundOn === false) state.soundOn = false;
+      } catch (err) {
+        console.warn("Save data ignored:", err);
+      }
+      syncToggles();
+    }
+
+    function saveGame() {
+      localStorage.setItem(storageKey, JSON.stringify({
+        unlocked: state.unlocked,
+        theme: document.body.classList.contains("light") ? "light" : "dark",
+        soundOn: state.soundOn
+      }));
+    }
+
+    function syncToggles() {
+      ui.themeBtn.textContent = document.body.classList.contains("light") ? "☀" : "☾";
+      ui.soundBtn.textContent = state.soundOn ? "♪" : "×";
+    }
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pCanvas.width = Math.floor(innerWidth * dpr);
+      pCanvas.height = Math.floor(innerHeight * dpr);
+      pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seedParticles();
+      keepPlayerInside();
+    }
+
+    function width() { return canvas.getBoundingClientRect().width; }
+    function height() { return canvas.getBoundingClientRect().height; }
+
+    function seedParticles() {
+      state.particles = [];
+      const count = Math.min(105, Math.max(38, Math.floor((innerWidth * innerHeight) / 14000)));
+      for (let i = 0; i < count; i++) {
+        state.particles.push({
+          x: Math.random() * innerWidth,
+          y: Math.random() * innerHeight,
+          r: Math.random() * 2.2 + 0.6,
+          s: Math.random() * 22 + 8,
+          a: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function drawParticles(dt) {
+      pCtx.clearRect(0, 0, innerWidth, innerHeight);
+      pCtx.globalCompositeOperation = "lighter";
+      const light = document.body.classList.contains("light");
+      for (const p of state.particles) {
+        p.y += p.s * dt;
+        p.x += Math.sin(p.a += dt) * 0.35;
+        if (p.y > innerHeight + 10) {
+          p.y = -10;
+          p.x = Math.random() * innerWidth;
+        }
+        pCtx.beginPath();
+        pCtx.fillStyle = light ? "rgba(0, 141, 176, 0.22)" : "rgba(56, 232, 255, 0.25)";
+        pCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        pCtx.fill();
+      }
+      pCtx.globalCompositeOperation = "source-over";
+    }
+
+    function resetGame(fullReset) {
+      if (fullReset) {
+        state.level = 0;
+        state.unlocked = 1;
+        state.score = 0;
+      }
+      state.health = 100;
+      state.progress = 0;
+      state.hazards = [];
+      state.collectibles = [];
+      state.atp = [];
+      state.spawnTimer = 0;
+      state.collectTimer = 0;
+      state.running = false;
+      state.paused = false;
+      state.gameOver = false;
+      state.win = false;
+      state.player.x = Math.max(70, width() * 0.18);
+      state.player.y = height() * 0.52;
+      state.player.vx = 0;
+      state.player.vy = 0;
+      updateHud();
+      showStartOverlay();
+      saveGame();
+    }
+
+    function startLevel(levelIndex) {
+      state.level = Math.max(0, Math.min(levelIndex, state.unlocked - 1));
+      state.health = Math.max(state.health, 70);
+      state.progress = 0;
+      state.hazards = [];
+      state.collectibles = [];
+      state.atp = [];
+      state.spawnTimer = 0;
+      state.collectTimer = 0;
+      state.running = true;
+      state.paused = false;
+      state.gameOver = false;
+      state.win = false;
+      state.player.x = Math.max(70, width() * 0.15);
+      state.player.y = height() * 0.5;
+      ui.overlay.classList.remove("active");
+      updateMission();
+      updateHud();
+    }
+
+    function showStartOverlay() {
+      ui.overlay.classList.add("active");
+      ui.overlayTitle.textContent = "Respiration Odyssey";
+      ui.overlayText.textContent = "Guide an oxygen molecule through the respiratory system, unlock all five levels, and generate ATP in the cell.";
+      ui.startBtn.textContent = state.unlocked > 1 ? "Continue Journey" : "Start Journey";
+      renderLevelProgress();
+    }
+
+    function renderLevelProgress() {
+      ui.levelProgress.innerHTML = "";
+      levelData.forEach((level, i) => {
+        const pill = document.createElement("button");
+        pill.className = "level-pill" + (i < state.unlocked ? " unlocked" : "");
+        pill.textContent = `${i + 1}. ${level.name}${i < state.unlocked ? "" : " Locked"}`;
+        pill.disabled = i >= state.unlocked;
+        pill.addEventListener("click", () => startLevel(i));
+        ui.levelProgress.appendChild(pill);
+      });
+    }
+
+    function showLevelComplete() {
+      const level = levelData[state.level];
+      state.running = false;
+      state.unlocked = Math.max(state.unlocked, state.level + 2);
+      if (state.level === levelData.length - 1) {
+        state.win = true;
+        ui.overlayTitle.textContent = "ATP Generated!";
+        ui.overlayText.textContent = "C6H12O6 + 6O2 became 6CO2 + 6H2O + ATP. You completed the respiration journey.";
+        ui.startBtn.textContent = "Play Final Level Again";
+      } else {
+        ui.overlayTitle.textContent = `Level ${state.level + 1} Complete`;
+        ui.overlayText.textContent = `${level.lesson} Next stop: ${levelData[state.level + 1].name}.`;
+        ui.startBtn.textContent = "Next Level";
+      }
+      ui.overlay.classList.add("active");
+      renderLevelProgress();
+      saveGame();
+    }
+
+    function showGameOver() {
+      state.running = false;
+      state.gameOver = true;
+      ui.overlayTitle.textContent = "Oxygen Lost";
+      ui.overlayText.textContent = "Health reached zero. Review the level clue, avoid hazards, and try the respiratory route again.";
+      ui.startBtn.textContent = "Retry Level";
+      ui.overlay.classList.add("active");
+      renderLevelProgress();
+    }
+
+    function updateHud() {
+      ui.healthBar.style.width = `${Math.max(0, state.health)}%`;
+      ui.scoreHud.textContent = state.score;
+      ui.levelHud.textContent = `${state.level + 1} / 5`;
+      ui.pauseBtn.textContent = state.paused ? "Resume" : "Pause";
+    }
+
+    function updateMission() {
+      const level = levelData[state.level];
+      ui.missionTitle.textContent = `Level ${state.level + 1} - ${level.name}`;
+      ui.missionText.textContent = `${level.task} ${level.lesson}`;
+    }
+
+    function keepPlayerInside() {
+      const p = state.player;
+      p.x = Math.max(p.r + 10, Math.min(width() - p.r - 10, p.x));
+      p.y = Math.max(p.r + 70, Math.min(height() - p.r - 18, p.y));
+    }
+
+    function randomBetween(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function spawnHazard() {
+      const level = levelData[state.level];
+      const kind = level.hazards[Math.floor(Math.random() * level.hazards.length)];
+      const h = {
+        kind,
+        x: width() + 40,
+        y: randomBetween(88, height() - 48),
+        r: kind === "wall" ? randomBetween(24, 40) : randomBetween(16, 28),
+        speed: level.speed + randomBetween(10, 80) + state.level * 8,
+        wave: randomBetween(0.7, 2.4),
+        phase: Math.random() * Math.PI * 2
+      };
+      if (kind === "mucus") {
+        h.w = randomBetween(28, 50);
+        h.h = randomBetween(74, 126);
+      }
+      if (kind === "wall") {
+        h.w = randomBetween(36, 68);
+        h.h = randomBetween(90, 190);
+      }
+      state.hazards.push(h);
+    }
+
+    function spawnCollectible() {
+      const level = state.level;
+      let kind = "oxygen";
+      if (level === 4) kind = Math.random() < 0.55 ? "glucose" : "oxygen";
+      if (level === 3) kind = "oxygen";
+      state.collectibles.push({
+        kind,
+        x: width() + 35,
+        y: randomBetween(95, height() - 55),
+        r: kind === "glucose" ? 16 : 13,
+        speed: levelData[state.level].speed * 0.78,
+        spin: Math.random() * Math.PI * 2
+      });
+    }
+
+    function circleHit(a, b) {
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      const rr = (a.r || 18) + (b.r || Math.max(b.w || 0, b.h || 0) * 0.35);
+      return dx * dx + dy * dy < rr * rr;
+    }
+
+    function rectHitCircle(rect, circle) {
+      const cx = Math.max(rect.x - rect.w / 2, Math.min(circle.x, rect.x + rect.w / 2));
+      const cy = Math.max(rect.y - rect.h / 2, Math.min(circle.y, rect.y + rect.h / 2));
+      const dx = circle.x - cx;
+      const dy = circle.y - cy;
+      return dx * dx + dy * dy < circle.r * circle.r;
+    }
+
+    function damage(amount) {
+      state.health = Math.max(0, state.health - amount);
+      state.score = Math.max(0, state.score - Math.round(amount * 2));
+      if (state.health <= 0) showGameOver();
+    }
+
+    function collect(item) {
+      if (item.kind === "oxygen") {
+        state.score += 35;
+        state.health = Math.min(100, state.health + 4);
+      } else {
+        state.score += 45;
+      }
+      if (state.level === 4) {
+        state.atp.push({ x: state.player.x, y: state.player.y, life: 1, text: "ATP" });
+        state.score += 20;
+      }
+    }
+
+    function updateGame(dt) {
+      if (!state.running || state.paused) return;
+      const level = levelData[state.level];
+      const p = state.player;
+      const moveSpeed = 280 + state.level * 12;
+      let ax = 0;
+      let ay = 0;
+
+      if (state.keys.ArrowLeft || state.keys.a || state.touch.left) ax -= 1;
+      if (state.keys.ArrowRight || state.keys.d || state.touch.right) ax += 1;
+      if (state.keys.ArrowUp || state.keys.w || state.touch.up) ay -= 1;
+      if (state.keys.ArrowDown || state.keys.s || state.touch.down) ay += 1;
+
+      const mag = Math.hypot(ax, ay) || 1;
+      p.vx = (ax / mag) * moveSpeed;
+      p.vy = (ay / mag) * moveSpeed;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      keepPlayerInside();
+
+      state.progress += dt * (72 + state.level * 8);
+      state.spawnTimer -= dt;
+      state.collectTimer -= dt;
+      if (state.spawnTimer <= 0) {
+        spawnHazard();
+        state.spawnTimer = Math.max(0.34, level.spawn - state.progress / 4200);
+      }
+      if (state.collectTimer <= 0) {
+        spawnCollectible();
+        state.collectTimer = state.level >= 3 ? 0.82 : 1.18;
+      }
+
+      for (const h of state.hazards) {
+        h.x -= h.speed * dt;
+        if (h.kind !== "wall") h.y += Math.sin(performance.now() / 520 * h.wave + h.phase) * 0.7;
+      }
+      for (const c of state.collectibles) {
+        c.x -= c.speed * dt;
+        c.spin += dt * 4;
+      }
+      for (const a of state.atp) {
+        a.y -= 28 * dt;
+        a.life -= dt;
+      }
+
+      state.hazards = state.hazards.filter(h => h.x > -120);
+      state.collectibles = state.collectibles.filter(c => c.x > -60);
+      state.atp = state.atp.filter(a => a.life > 0);
+
+      for (let i = state.hazards.length - 1; i >= 0; i--) {
+        const h = state.hazards[i];
+        const hit = (h.w || h.h) ? rectHitCircle(h, p) : circleHit(h, p);
+        if (hit) {
+          damage(h.kind === "co2" || h.kind === "toxin" ? 18 : 13);
+          state.hazards.splice(i, 1);
+        }
+      }
+
+      for (let i = state.collectibles.length - 1; i >= 0; i--) {
+        const c = state.collectibles[i];
+        if (circleHit(c, p)) {
+          collect(c);
+          state.collectibles.splice(i, 1);
+        }
+      }
+
+      if (state.level === 4) {
+        const hasRecentAtp = state.atp.length > 0;
+        if (hasRecentAtp) state.progress += dt * 22;
+      }
+
+      if (state.progress >= level.goal) showLevelComplete();
+      updateHud();
+    }
+
+    function drawBackground() {
+      const w = width();
+      const h = height();
+      const level = levelData[state.level];
+      const gradient = ctx.createLinearGradient(0, 0, w, h);
+      gradient.addColorStop(0, "rgba(4, 16, 30, 0.92)");
+      gradient.addColorStop(0.55, "rgba(12, 27, 45, 0.94)");
+      gradient.addColorStop(1, "rgba(4, 16, 30, 0.92)");
+      ctx.fillStyle = document.body.classList.contains("light") ? "rgba(232, 248, 255, 0.92)" : gradient;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.globalAlpha = document.body.classList.contains("light") ? 0.18 : 0.26;
+      ctx.strokeStyle = level.color;
+      ctx.lineWidth = 2;
+      for (let y = 110; y < h; y += 72) {
+        ctx.beginPath();
+        for (let x = -40; x < w + 40; x += 30) {
+          const yy = y + Math.sin((x + state.progress * 2) / 72) * 11;
+          if (x === -40) ctx.moveTo(x, yy);
+          else ctx.lineTo(x, yy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      if (state.level === 2) drawMazeTubes(w, h);
+      if (state.level === 3) drawAlveoli(w, h);
+      if (state.level === 4) drawMitochondria(w, h);
+    }
+
+    function drawMazeTubes(w, h) {
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.strokeStyle = "#ffd15c";
+      ctx.lineWidth = 26;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(w * 0.08, h * 0.48);
+      ctx.bezierCurveTo(w * 0.28, h * 0.2, w * 0.48, h * 0.8, w * 0.72, h * 0.42);
+      ctx.bezierCurveTo(w * 0.84, h * 0.23, w * 0.9, h * 0.68, w * 1.05, h * 0.52);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawAlveoli(w, h) {
+      ctx.save();
+      ctx.globalAlpha = 0.32;
+      ctx.strokeStyle = "#ff5dbd";
+      ctx.fillStyle = "rgba(255, 93, 189, 0.08)";
+      for (let i = 0; i < 12; i++) {
+        const x = w * 0.55 + Math.cos(i) * w * 0.24;
+        const y = h * 0.5 + Math.sin(i * 1.7) * h * 0.28;
+        ctx.beginPath();
+        ctx.arc(x, y, 34 + (i % 3) * 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawMitochondria(w, h) {
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      ctx.strokeStyle = "#a78bfa";
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 4; i++) {
+        const x = w * (0.28 + i * 0.17);
+        const y = h * (0.32 + (i % 2) * 0.26);
+        ctx.beginPath();
+        ctx.ellipse(x, y, 78, 34, Math.sin(i) * 0.6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        for (let t = -60; t <= 60; t += 12) {
+          const yy = y + Math.sin(t / 10) * 10;
+          if (t === -60) ctx.moveTo(x + t, yy);
+          else ctx.lineTo(x + t, yy);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      const p = state.player;
+      ctx.save();
+      ctx.shadowColor = "#38e8ff";
+      ctx.shadowBlur = 24;
+      const g = ctx.createRadialGradient(p.x - 6, p.y - 6, 4, p.x, p.y, p.r);
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.42, "#38e8ff");
+      g.addColorStop(1, "#008db0");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#031520";
+      ctx.font = "800 13px Segoe UI, Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("O₂", p.x, p.y + 1);
+      ctx.restore();
+    }
+
+    function drawHazard(h) {
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      if (h.kind === "dust") {
+        ctx.fillStyle = "#b4945b";
+        spiky(0, 0, h.r, 9);
+      } else if (h.kind === "germ") {
+        ctx.fillStyle = "#ff5672";
+        spiky(0, 0, h.r, 14);
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.beginPath();
+        ctx.arc(-5, -3, 3, 0, Math.PI * 2);
+        ctx.arc(6, 4, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (h.kind === "smoke" || h.kind === "co2") {
+        ctx.fillStyle = h.kind === "co2" ? "rgba(110, 116, 130, 0.85)" : "rgba(80, 86, 96, 0.8)";
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.arc(Math.cos(i * 1.9) * h.r * 0.45, Math.sin(i * 1.4) * h.r * 0.35, h.r * (0.55 + i * 0.08), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#eff8ff";
+        ctx.font = "700 11px Segoe UI, Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(h.kind === "co2" ? "CO₂" : "SMK", 0, 4);
+      } else if (h.kind === "mucus") {
+        ctx.fillStyle = "rgba(93, 255, 157, 0.52)";
+        roundRect(-h.w / 2, -h.h / 2, h.w, h.h, 14);
+        ctx.fill();
+        ctx.strokeStyle = "#5dff9d";
+        ctx.lineWidth = 2;
+        for (let y = -h.h / 2 + 10; y < h.h / 2; y += 15) {
+          ctx.beginPath();
+          ctx.moveTo(-h.w / 2, y);
+          ctx.quadraticCurveTo(0, y - 12, h.w / 2, y);
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = h.kind === "toxin" ? "rgba(255, 86, 114, 0.65)" : "rgba(255, 209, 92, 0.42)";
+        roundRect(-h.w / 2, -h.h / 2, h.w, h.h, 12);
+        ctx.fill();
+        ctx.strokeStyle = h.kind === "toxin" ? "#ff5672" : "#ffd15c";
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function spiky(x, y, r, spikes) {
+      ctx.beginPath();
+      for (let i = 0; i < spikes * 2; i++) {
+        const radius = i % 2 ? r * 0.66 : r;
+        const a = (i / (spikes * 2)) * Math.PI * 2;
+        const px = x + Math.cos(a) * radius;
+        const py = y + Math.sin(a) * radius;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function roundRect(x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawCollectible(c) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.spin * 0.2);
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = c.kind === "glucose" ? "#ffd15c" : "#38e8ff";
+      if (c.kind === "glucose") {
+        ctx.strokeStyle = "#ffd15c";
+        ctx.fillStyle = "rgba(255, 209, 92, 0.24)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = Math.PI / 6 + i * Math.PI / 3;
+          const x = Math.cos(a) * c.r;
+          const y = Math.sin(a) * c.r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = "800 9px Segoe UI, Arial";
+        ctx.fillStyle = "#ffd15c";
+        ctx.textAlign = "center";
+        ctx.fillText("G", 0, 3);
+      } else {
+        ctx.fillStyle = "rgba(56, 232, 255, 0.78)";
+        ctx.beginPath();
+        ctx.arc(0, 0, c.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#031520";
+        ctx.font = "800 10px Segoe UI, Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("O₂", 0, 1);
+      }
+      ctx.restore();
+    }
+
+    function drawAtp() {
+      ctx.save();
+      ctx.font = "900 18px Segoe UI, Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const a of state.atp) {
+        ctx.globalAlpha = Math.max(0, a.life);
+        ctx.fillStyle = "#ffd15c";
+        ctx.shadowColor = "#ffd15c";
+        ctx.shadowBlur = 16;
+        ctx.fillText(a.text, a.x, a.y);
+      }
+      ctx.restore();
+    }
+
+    function drawProgress() {
+      const w = width();
+      const h = height();
+      const pct = Math.max(0, Math.min(1, state.progress / levelData[state.level].goal));
+      ctx.save();
+      ctx.fillStyle = "rgba(127, 158, 177, 0.18)";
+      roundRect(16, h - 18, w - 32, 8, 999);
+      ctx.fill();
+      ctx.fillStyle = levelData[state.level].color;
+      roundRect(16, h - 18, (w - 32) * pct, 8, 999);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawEquationBoss() {
+      if (state.level !== 4) return;
+      ctx.save();
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = document.body.classList.contains("light") ? "rgba(255,255,255,0.68)" : "rgba(4, 16, 30, 0.52)";
+      roundRect(width() / 2 - 180, 82, 360, 34, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffd15c";
+      ctx.font = "800 14px Segoe UI, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("Glucose + Oxygen → CO₂ + Water + ATP", width() / 2, 104);
+      ctx.restore();
+    }
+
+    function drawGame() {
+      drawBackground();
+      for (const c of state.collectibles) drawCollectible(c);
+      for (const h of state.hazards) drawHazard(h);
+      drawAtp();
+      drawPlayer();
+      drawProgress();
+      drawEquationBoss();
+      if (state.paused) {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.34)";
+        ctx.fillRect(0, 0, width(), height());
+        ctx.fillStyle = "#eff8ff";
+        ctx.font = "900 42px Segoe UI, Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("PAUSED", width() / 2, height() / 2);
+        ctx.restore();
+      }
+    }
+
+    function loop(timestamp) {
+      const dt = Math.min(0.033, (timestamp - state.lastTime) / 1000 || 0);
+      state.lastTime = timestamp;
+      updateGame(dt);
+      drawGame();
+      drawParticles(dt);
+      requestAnimationFrame(loop);
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tab));
+      document.querySelectorAll(".screen").forEach(screen => screen.classList.remove("active"));
+      document.getElementById(`${tab}Screen`).classList.add("active");
+      if (tab !== "game" && state.running) {
+        state.paused = true;
+        updateHud();
+      }
+      setTimeout(resize, 30);
+    }
+
+    function initQuiz() {
+      quiz.index = 0;
+      quiz.score = 0;
+      quiz.answered = false;
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const count = document.getElementById("quizCount");
+      const score = document.getElementById("quizScore");
+      const qText = document.getElementById("questionText");
+      const list = document.getElementById("answerList");
+      const feedback = document.getElementById("feedback");
+      const next = document.getElementById("nextQuestionBtn");
+      score.textContent = quiz.score;
+      feedback.textContent = "";
+      next.classList.add("hidden");
+      list.innerHTML = "";
+
+      if (quiz.index >= quizQuestions.length) {
+        const pct = Math.round((quiz.score / quizQuestions.length) * 100);
+        const rank = pct >= 87 ? "Master" : pct >= 60 ? "Pro" : "Beginner";
+        count.textContent = "Quiz complete";
+        qText.textContent = `Final Score: ${quiz.score} / ${quizQuestions.length} (${pct}%)`;
+        feedback.textContent = `Rank: ${rank}. ${rank === "Master" ? "Excellent command of respiration." : rank === "Pro" ? "Strong work. Revise the missed concepts once." : "Start with breathing vs respiration, alveoli and mitochondria, then try again."}`;
+        next.textContent = "Restart Quiz";
+        next.classList.remove("hidden");
+        return;
+      }
+
+      const q = quizQuestions[quiz.index];
+      count.textContent = `Question ${quiz.index + 1} / ${quizQuestions.length}`;
+      qText.textContent = q.q;
+      q.a.forEach((answer, i) => {
+        const btn = document.createElement("button");
+        btn.className = "answer";
+        btn.textContent = answer;
+        btn.addEventListener("click", () => answerQuestion(i));
+        list.appendChild(btn);
+      });
+    }
+
+    function answerQuestion(choice) {
+      if (quiz.answered || quiz.index >= quizQuestions.length) return;
+      quiz.answered = true;
+      const q = quizQuestions[quiz.index];
+      const buttons = document.querySelectorAll(".answer");
+      buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correct) btn.classList.add("correct");
+        if (i === choice && i !== q.correct) btn.classList.add("wrong");
+      });
+      if (choice === q.correct) {
+        quiz.score++;
+        document.getElementById("feedback").textContent = `Correct. ${q.why}`;
+      } else {
+        document.getElementById("feedback").textContent = `Not quite. ${q.why}`;
+      }
+      document.getElementById("quizScore").textContent = quiz.score;
+      document.getElementById("nextQuestionBtn").textContent = quiz.index === quizQuestions.length - 1 ? "See Rank" : "Next";
+      document.getElementById("nextQuestionBtn").classList.remove("hidden");
+    }
+
+    function nextQuiz() {
+      if (quiz.index >= quizQuestions.length) {
+        initQuiz();
+        return;
+      }
+      quiz.index++;
+      quiz.answered = false;
+      renderQuiz();
+    }
+
+    function chatReply(text) {
+      const t = text.toLowerCase();
+      if (t.includes("alveoli") || t.includes("alveolus")) {
+        return "Alveoli are tiny air sacs in lungs. Their thin walls, large surface area and capillary network let oxygen enter blood and carbon dioxide leave blood quickly.";
+      }
+      if (t.includes("mitochondria") || t.includes("mitochondrion")) {
+        return "Mitochondria are where most aerobic respiration happens. They use oxygen to release energy from glucose as ATP.";
+      }
+      if (t.includes("breathing") || t.includes("breathe") || t.includes("inhale") || t.includes("exhale")) {
+        return "Breathing is physical: inhaling oxygen-rich air and exhaling carbon dioxide-rich air. Respiration is chemical energy release inside cells.";
+      }
+      if (t.includes("anaerobic")) {
+        return "Anaerobic respiration releases energy without oxygen. In yeast it forms ethanol and carbon dioxide; in human muscles it may form lactic acid.";
+      }
+      if (t.includes("aerobic")) {
+        return "Aerobic respiration uses oxygen and releases more ATP. The products are carbon dioxide and water.";
+      }
+      if (t.includes("equation") || t.includes("formula")) {
+        return "The aerobic respiration equation is: C6H12O6 + 6O2 -> 6CO2 + 6H2O + ATP energy.";
+      }
+      if (t.includes("respiration") || t.includes("atp") || t.includes("energy")) {
+        return "Respiration is the breakdown of glucose in cells to release ATP, the usable energy currency for cellular work.";
+      }
+      if (t.includes("oxygen") || t.includes("carbon dioxide") || t.includes("co2")) {
+        return "In the lungs, oxygen diffuses from alveoli into blood, while carbon dioxide diffuses from blood into alveoli to be exhaled.";
+      }
+      return "Try asking about respiration, breathing, alveoli, mitochondria, aerobic respiration, anaerobic respiration, ATP or the equation.";
+    }
+
+    function addChatMessage(text, who) {
+      const log = document.getElementById("chatLog");
+      const msg = document.createElement("div");
+      msg.className = `msg ${who}`;
+      msg.textContent = text;
+      log.appendChild(msg);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function bindEvents() {
+      window.addEventListener("resize", resize);
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+      ui.themeBtn.addEventListener("click", () => {
+        document.body.classList.toggle("light");
+        syncToggles();
+        saveGame();
+      });
+      ui.soundBtn.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        syncToggles();
+        saveGame();
+      });
+      ui.startBtn.addEventListener("click", () => {
+        if (state.win) startLevel(4);
+        else if (state.gameOver) startLevel(state.level);
+        else if (state.running === false && state.unlocked > state.level + 1 && state.level < 4) startLevel(state.level + 1);
+        else startLevel(Math.min(state.level, state.unlocked - 1));
+      });
+      ui.restartBtn.addEventListener("click", () => resetGame(true));
+      ui.pauseBtn.addEventListener("click", () => {
+        if (!state.running) return;
+        state.paused = !state.paused;
+        updateHud();
+      });
+      window.addEventListener("keydown", (e) => {
+        const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        state.keys[k] = true;
+        if (e.key === " " && state.tab === "game") {
+          e.preventDefault();
+          if (state.running) state.paused = !state.paused;
+          updateHud();
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        state.keys[k] = false;
+      });
+      document.querySelectorAll(".mobile-controls button").forEach(btn => {
+        const dir = btn.dataset.dir;
+        const on = (e) => { e.preventDefault(); state.touch[dir] = true; };
+        const off = (e) => { e.preventDefault(); state.touch[dir] = false; };
+        btn.addEventListener("pointerdown", on);
+        btn.addEventListener("pointerup", off);
+        btn.addEventListener("pointercancel", off);
+        btn.addEventListener("pointerleave", off);
+      });
+      document.getElementById("resetQuizBtn").addEventListener("click", initQuiz);
+      document.getElementById("nextQuestionBtn").addEventListener("click", nextQuiz);
+      document.getElementById("chatToggle").addEventListener("click", () => document.getElementById("chatWindow").classList.toggle("open"));
+      document.getElementById("closeChat").addEventListener("click", () => document.getElementById("chatWindow").classList.remove("open"));
+      document.getElementById("chatForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("chatInput");
+        const text = input.value.trim();
+        if (!text) return;
+        addChatMessage(text, "user");
+        input.value = "";
+        setTimeout(() => addChatMessage(chatReply(text), "bot"), 180);
+      });
+    }
+
+    loadSave();
+    bindEvents();
+    resize();
+    resetGame(false);
+    initQuiz();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
